@@ -1,0 +1,837 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 DATE - HistoryForYan 2.0</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 18px;
+  background: #eaf0f3;
+  color: #233446;
+  font-family: Arial, sans-serif;
+  line-height: 1.5;
+}
+main {
+  max-width: 800px;
+  margin: 15px auto;
+  background: white;
+  padding: clamp(18px, 4vw, 36px);
+  border-radius: 18px;
+  box-shadow: 0 5px 25px #00000012;
+}
+h1 {
+  font-family: Georgia, serif;
+  font-size: 40px;
+  text-align: center;
+  color: #193b60;
+  margin: 8px 0;
+}
+h2, h3 { color: #193b60; }
+.subtitle {
+  text-align: center;
+  color: #687889;
+  margin-bottom: 24px;
+}
+.rules, .stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 20px 0;
+}
+.tile {
+  background: #edf3f7;
+  border-radius: 10px;
+  padding: 12px 5px;
+  text-align: center;
+  font-size: 13px;
+}
+.tile strong {
+  display: block;
+  font-size: 27px;
+}
+label {
+  display: block;
+  font-weight: bold;
+  margin-top: 16px;
+}
+select, input, button {
+  width: 100%;
+  font-size: 17px;
+  padding: 14px;
+  border-radius: 8px;
+  margin: 7px 0;
+}
+select, input {
+  border: 1px solid #aebac5;
+  background: white;
+  color: #233446;
+}
+button {
+  background: #245780;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+button:hover { background: #193b60; }
+button:disabled { opacity: .5; cursor: default; }
+.secondary {
+  background: #eaf0f5;
+  color: #193b60;
+}
+.secondary:hover { background: #dce7ef; }
+.progress {
+  height: 12px;
+  background: #e5ebef;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 15px 0;
+}
+#bar {
+  height: 100%;
+  background: #397fa8;
+  transition: width .3s;
+}
+.feedback {
+  padding: 16px;
+  border-radius: 8px;
+  margin: 15px 0;
+}
+.good { background: #e5f4e9; color: #21623a; }
+.warn { background: #fff3d8; color: #795300; }
+.bad { background: #fbe8e8; color: #923333; }
+a { color: #245780; }
+.small { font-size: 13px; color: #687889; }
+.center { text-align: center; }
+.score {
+  text-align: center;
+  font-size: 42px;
+  font-weight: bold;
+  color: #193b60;
+}
+.result-row {
+  border-bottom: 1px solid #dce4ea;
+  padding: 12px 0;
+}
+[hidden] { display: none !important; }
+footer {
+  text-align: center;
+  font-size: 12px;
+  color: #687889;
+  margin-top: 28px;
+}
+</style>
+</head>
+<body>
+<main>
+
+<h1>100 DATE</h1>
+<div class="subtitle">
+  HistoryForYan 2.0 Beta<br>
+  Viaggio nella storia contemporanea<br>
+  Giardina · Sabbatucci · Vidotto
+</div>
+
+<!-- SCHERMATA INIZIALE -->
+
+<section id="home">
+<div class="rules">
+  <div class="tile"><strong>5</strong>Primo tentativo</div>
+  <div class="tile"><strong>3</strong>Secondo tentativo</div>
+  <div class="tile"><strong>0</strong>Risposta errata</div>
+</div>
+
+<label for="mode">Modalità di studio</label>
+<select id="mode"></select>
+
+<label for="order">Ordine delle domande</label>
+<select id="order">
+  <option value="random">Casuale</option>
+  <option value="chrono">Cronologico</option>
+</select>
+
+<p id="preview" class="center"></p>
+<button onclick="startQuiz()">Inizia una nuova prova</button>
+<button id="resumeButton" class="secondary"
+ onclick="resumeQuiz()" hidden>Riprendi la prova interrotta</button>
+<button class="secondary" onclick="showHistory()">Storico dei risultati</button>
+</section>
+
+<!-- SCHERMATA DEL QUIZ -->
+
+<section id="quiz" hidden>
+<div id="counter"></div>
+<div class="progress"><div id="bar"></div></div>
+<p id="currentScore"></p>
+<p id="moduleName" class="small"></p>
+<h2 id="question"></h2>
+<p id="attempt"></p>
+
+<form id="answerForm">
+<input id="answer" type="number" inputmode="numeric"
+ placeholder="Inserisci l'anno" required>
+<button id="submitButton" type="submit">Conferma risposta</button>
+</form>
+
+<div id="feedback" class="feedback" aria-live="polite" hidden></div>
+<button id="nextButton" onclick="nextQuestion()" hidden>Prossima domanda</button>
+<button class="secondary" onclick="goHome()">Salva e torna al menu</button>
+</section>
+
+<!-- RISULTATI -->
+
+<section id="results" hidden>
+<h2 class="center">Prova completata!</h2>
+<div id="finalScore" class="score"></div>
+<p id="percentage" class="center"></p>
+<div id="resultStats" class="stats"></div>
+
+<button onclick="repeatQuiz()">Ripeti l'intera prova</button>
+<button id="errorsButton" onclick="review(false)">Ripassa gli errori</button>
+<button id="doubtsButton" onclick="review(true)">Ripassa incertezze ed errori</button>
+<button class="secondary" onclick="goHome()">Menu principale</button>
+
+<h3>Risultati per modulo</h3>
+<div id="moduleStats"></div>
+<h3>Riepilogo delle risposte</h3>
+<div id="details"></div>
+</section>
+
+<!-- STORICO -->
+
+<section id="history" hidden>
+<h2>Storico dei risultati</h2>
+<div id="historyList"></div>
+<button class="secondary" onclick="goHome()">Menu principale</button>
+<button class="secondary" onclick="clearHistory()">Cancella lo storico</button>
+</section>
+
+<footer>
+HistoryForYan 2.0 Beta · 150 avvenimenti<br>
+Da un programma in BASIC di quarant'anni fa
+</footer>
+</main>
+
+<script>
+"use strict";
+
+// =============================================
+// ARCHIVIO STORICO
+// =============================================
+// Formato di ogni riga:
+// anno | priorità | avvenimento | spiegazione
+//
+// Priorità 1 = Top 25
+// Priorità 2 = ulteriori date Top 50
+// Priorità 3 = ulteriori date Top 100
+// Priorità 4 = ulteriori date Top 150
+//
+// I collegamenti Wikipedia sono generati
+// automaticamente mediante la ricerca del titolo.
+// =============================================
+
+const modules = [
+"L’alba del ’900",
+"Guerra e rivoluzione",
+"Totalitarismi e stermini di massa",
+"Il mondo diviso",
+"Sviluppo, crisi, trasformazione",
+"Il mondo contemporaneo"
+];
+
+const raw = [
+
+// MODULO 1 - 18 AVVENIMENTI
+
+`1889|3|Fondazione della Seconda Internazionale|Coordina i partiti socialisti sul piano internazionale.
+1891|2|Enciclica Rerum novarum|Leone XIII affronta la questione sociale e operaia.
+1892|3|Fondazione del Partito dei lavoratori italiani|Nasce il nucleo del futuro Partito socialista italiano.
+1893|4|Suffragio femminile in Nuova Zelanda|Primo paese autonomo a riconoscere alle donne il voto parlamentare.
+1894|4|Inizio dell'affare Dreyfus|Il caso divide la società francese e mette in luce l'antisemitismo.
+1896|3|Battaglia di Adua|La sconfitta italiana arresta l'espansione coloniale in Etiopia.
+1898|4|Guerra ispano-americana|Gli Stati Uniti emergono come potenza internazionale.
+1900|3|Assassinio di Umberto I|Vittorio Emanuele III succede al padre.
+1903|2|Inizio del secondo governo Giolitti|Si apre la fase centrale dell'età giolittiana.
+1904|3|Entente cordiale|Francia e Gran Bretagna superano importanti rivalità coloniali.
+1904|4|Inizio della guerra russo-giapponese|Il conflitto modifica gli equilibri dell'Asia orientale.
+1905|2|Prima rivoluzione russa|La protesta costringe lo zar a concedere alcune riforme.
+1905|4|Prima crisi marocchina|Crescono le tensioni tra Germania e Francia.
+1907|2|Formazione della Triplice Intesa|Si consolida il sistema di alleanze tra Francia, Russia e Gran Bretagna.
+1908|4|Annessione austro-ungarica della Bosnia-Erzegovina|Aumentano le tensioni nei Balcani.
+1911|3|Inizio della guerra italo-turca|L'Italia attacca l'Impero ottomano per conquistare la Libia.
+1912|2|Estensione del suffragio maschile in Italia|La riforma elettorale amplia notevolmente la partecipazione politica.
+1913|3|Patto Gentiloni|L'accordo favorisce il sostegno cattolico a candidati liberali.`,
+
+// MODULO 2 - 25 AVVENIMENTI
+
+`1914|2|Attentato di Sarajevo|L'uccisione dell'erede al trono asburgico innesca la crisi di luglio.
+1914|1|Inizio della Prima guerra mondiale|Le rivalità europee sfociano in un conflitto generale.
+1914|4|Prima battaglia della Marna|L'avanzata tedesca in Francia viene arrestata.
+1915|2|Patto di Londra|L'Italia si impegna a entrare in guerra al fianco dell'Intesa.
+1915|1|Entrata dell'Italia nella Prima guerra mondiale|L'Italia abbandona la neutralità e combatte contro l'Austria-Ungheria.
+1915|4|Inizio del genocidio armeno|La popolazione armena dell'Impero ottomano subisce deportazioni e massacri.
+1916|3|Battaglia di Verdun|Diventa uno dei simboli della guerra di logoramento.
+1916|4|Battaglia della Somme|Mostra la devastante natura della guerra industriale.
+1917|2|Rivoluzione russa di febbraio|Cade il regime zarista.
+1917|2|Entrata degli Stati Uniti nella Prima guerra mondiale|L'intervento americano modifica gli equilibri del conflitto.
+1917|2|Disfatta di Caporetto|L'esercito italiano arretra fino alla linea del Piave.
+1917|1|Rivoluzione d'ottobre|I bolscevichi conquistano il potere in Russia.
+1918|3|Quattordici punti di Wilson|Il presidente americano propone principi per il nuovo ordine internazionale.
+1918|4|Trattato di Brest-Litovsk|La Russia bolscevica esce dalla guerra.
+1918|1|Fine della Prima guerra mondiale|Gli armistizi pongono fine ai combattimenti.
+1919|1|Trattato di Versailles|La pace con la Germania ridisegna l'ordine europeo.
+1919|3|Nascita della Repubblica di Weimar|La Germania adotta un ordinamento repubblicano.
+1919|2|Fondazione dei Fasci italiani di combattimento|Mussolini organizza il movimento fascista.
+1919|3|Fondazione del Partito popolare italiano|Don Luigi Sturzo promuove la partecipazione politica dei cattolici.
+1920|3|Occupazione delle fabbriche in Italia|Il movimento operaio raggiunge il culmine del biennio rosso.
+1920|4|Entrata in vigore del patto della Società delle Nazioni|Nasce un'organizzazione per la cooperazione internazionale.
+1921|2|Fondazione del Partito comunista d'Italia|La scissione di Livorno divide il movimento socialista.
+1921|3|Introduzione della NEP|Lenin reintroduce limitati meccanismi di mercato.
+1922|1|Marcia su Roma|Mussolini ottiene l'incarico di formare il governo.
+1922|1|Fondazione dell'Unione Sovietica|Le repubbliche sovietiche costituiscono formalmente l'URSS.`,
+
+// MODULO 3 - 32 AVVENIMENTI
+
+`1923|3|Proclamazione della Repubblica turca|Mustafa Kemal guida la costruzione del nuovo Stato.
+1924|2|Delitto Matteotti|L'assassinio del deputato socialista provoca una grave crisi politica.
+1925|2|Discorso di Mussolini del 3 gennaio|Segna una svolta decisiva verso la dittatura.
+1926|3|Leggi fascistissime|Vengono soppresse le principali libertà politiche.
+1928|3|Primo piano quinquennale sovietico|Stalin accelera l'industrializzazione pianificata.
+1929|2|Patti Lateranensi|Si risolve la questione romana tra Stato italiano e Santa Sede.
+1929|1|Crollo della Borsa di Wall Street|La crisi finanziaria apre la Grande depressione.
+1931|4|Invasione giapponese della Manciuria|Si intensifica l'espansionismo nipponico in Asia.
+1933|1|Hitler diventa cancelliere|Inizia la trasformazione della Germania in dittatura nazista.
+1933|2|Avvio del New Deal|Roosevelt promuove riforme e interventi pubblici contro la depressione.
+1935|2|Leggi di Norimberga|Il regime nazista istituzionalizza la discriminazione razziale.
+1935|3|Invasione italiana dell'Etiopia|Il fascismo rilancia la politica imperialista.
+1936|2|Inizio della guerra civile spagnola|Il conflitto contrappone la Repubblica agli insorti nazionalisti.
+1936|4|Rimilitarizzazione della Renania|Hitler viola gli accordi internazionali del dopoguerra.
+1937|4|Inizio della seconda guerra sino-giapponese|L'espansione giapponese provoca una guerra su vasta scala in Cina.
+1938|3|Anschluss dell'Austria|La Germania nazista annette l'Austria.
+1938|3|Conferenza di Monaco|Le potenze europee accettano la cessione dei Sudeti alla Germania.
+1938|2|Leggi razziali fasciste in Italia|Gli ebrei vengono privati di numerosi diritti civili.
+1939|3|Patto Molotov-Ribbentrop|Germania e URSS stipulano un patto di non aggressione.
+1939|1|Inizio della Seconda guerra mondiale|L'invasione della Polonia apre il conflitto europeo.
+1940|2|Entrata dell'Italia nella Seconda guerra mondiale|Il regime fascista entra nel conflitto al fianco della Germania.
+1941|2|Invasione tedesca dell'Unione Sovietica|La guerra si estende al fronte orientale.
+1941|1|Entrata degli Stati Uniti nella Seconda guerra mondiale|Il conflitto assume pienamente dimensioni mondiali.
+1942|3|Conferenza di Wannsee|I dirigenti nazisti coordinano la politica di sterminio degli ebrei europei.
+1943|4|Conclusione della battaglia di Stalingrado|La vittoria sovietica segna una svolta sul fronte orientale.
+1943|1|Caduta di Mussolini e armistizio italiano|Crolla il regime fascista e si apre una nuova fase della guerra in Italia.
+1944|2|Sbarco in Normandia|Gli Alleati aprono un nuovo fronte nell'Europa occidentale.
+1944|4|Accordi di Bretton Woods|Vengono poste le basi del sistema monetario internazionale postbellico.
+1945|3|Conferenza di Jalta|Gli Alleati discutono il futuro assetto dell'Europa.
+1945|1|Liberazione dell'Italia dal nazifascismo|Il 25 aprile diventa il simbolo della Resistenza e della Liberazione.
+1945|3|Bombardamenti atomici di Hiroshima e Nagasaki|L'impiego delle armi nucleari apre una nuova epoca storica.
+1945|1|Fine della Seconda guerra mondiale|La resa delle potenze dell'Asse conclude il conflitto.`,
+
+// MODULO 4 - 35 AVVENIMENTI
+
+`1945|1|Fondazione delle Nazioni Unite|L'ONU nasce per promuovere la pace e la cooperazione internazionale.
+1946|1|Referendum istituzionale italiano|Gli italiani scelgono la Repubblica al posto della monarchia.
+1947|3|Dottrina Truman|Gli Stati Uniti adottano una politica di contenimento del comunismo.
+1947|2|Annuncio del Piano Marshall|Gli Stati Uniti propongono aiuti per la ricostruzione europea.
+1947|2|Indipendenza dell'India|Termina il dominio coloniale britannico e nasce anche il Pakistan.
+1948|1|Entrata in vigore della Costituzione italiana|La Repubblica assume il suo ordinamento costituzionale.
+1948|1|Proclamazione dello Stato di Israele|Si apre una nuova fase del conflitto mediorientale.
+1948|3|Dichiarazione universale dei diritti umani|L'ONU proclama principi universali di dignità e libertà.
+1948|4|Prime elezioni politiche dell'Italia repubblicana|La Democrazia cristiana ottiene una netta affermazione.
+1949|1|Fondazione della NATO|Nasce l'alleanza militare atlantica.
+1949|1|Proclamazione della Repubblica popolare cinese|Mao Zedong annuncia la vittoria della rivoluzione comunista.
+1949|4|Fondazione della Repubblica Federale Tedesca e della DDR|La divisione della Germania si istituzionalizza.
+1950|3|Inizio della guerra di Corea|La Guerra fredda assume la forma di un conflitto armato regionale.
+1951|4|Trattato istitutivo della CECA|Inizia una fase decisiva dell'integrazione europea.
+1953|3|Morte di Stalin|Si apre una nuova fase politica nell'Unione Sovietica.
+1954|4|Battaglia di Dien Bien Phu|La sconfitta francese accelera la fine del dominio coloniale in Indocina.
+1955|3|Conferenza di Bandung|I paesi afroasiatici affermano la propria autonomia internazionale.
+1955|3|Patto di Varsavia|L'URSS organizza un'alleanza militare con i paesi del blocco orientale.
+1956|3|XX Congresso del PCUS|Chruščëv denuncia i crimini dello stalinismo.
+1956|3|Crisi di Suez|Il conflitto evidenzia il declino delle potenze coloniali europee.
+1956|3|Rivoluzione ungherese|L'intervento sovietico reprime la rivolta.
+1957|1|Trattati di Roma|Vengono istituite la CEE e l'Euratom.
+1958|4|Nascita della Quinta Repubblica francese|De Gaulle promuove un nuovo assetto costituzionale.
+1959|3|Trionfo della rivoluzione cubana|Fidel Castro rovescia il regime di Batista.
+1961|2|Costruzione del Muro di Berlino|La separazione tra le due Germanie diventa un simbolo della Guerra fredda.
+1962|2|Crisi dei missili di Cuba|Il confronto tra Stati Uniti e URSS porta il mondo vicino a una guerra nucleare.
+1962|3|Indipendenza dell'Algeria|Si conclude la lunga guerra contro il dominio coloniale francese.
+1963|4|Primo governo Moro di centrosinistra organico|Il PSI entra nel governo italiano.
+1966|3|Inizio della rivoluzione culturale cinese|Mao promuove una radicale mobilitazione politica e sociale.
+1967|3|Guerra dei Sei giorni|Israele conquista territori che diventano centrali nel conflitto mediorientale.
+1968|3|Primavera di Praga|Il tentativo di riformare il socialismo cecoslovacco viene represso.
+1973|2|Prima crisi petrolifera|L'aumento del prezzo del petrolio sconvolge le economie industriali.
+1975|3|Fine della guerra del Vietnam|La vittoria nordvietnamita conclude il conflitto.
+1975|4|Morte di Francisco Franco|Si apre una fase decisiva della transizione democratica spagnola.
+1978|2|Sequestro e assassinio di Aldo Moro|L'evento segna profondamente la storia politica italiana.`,
+
+// MODULO 5 - 15 AVVENIMENTI
+
+`1953|4|Descrizione della struttura a doppia elica del DNA|La scoperta apre una nuova fase della biologia molecolare.
+1954|4|Inizio delle trasmissioni televisive regolari della RAI|La televisione modifica la cultura di massa italiana.
+1957|3|Lancio dello Sputnik|L'URSS inaugura l'era spaziale.
+1960|4|Approvazione della pillola anticoncezionale negli Stati Uniti|Si ampliano le possibilità di controllo della fertilità.
+1962|3|Apertura del Concilio Vaticano II|La Chiesa cattolica avvia un importante rinnovamento.
+1964|3|Civil Rights Act negli Stati Uniti|La legge contrasta la segregazione e la discriminazione razziale.
+1968|2|Contestazione studentesca internazionale|I movimenti giovanili mettono in discussione istituzioni e valori tradizionali.
+1969|2|Primo allunaggio umano|La missione Apollo 11 raggiunge la superficie lunare.
+1970|3|Introduzione del divorzio in Italia|La legge Fortuna-Baslini modifica il diritto di famiglia.
+1971|4|Commercializzazione del microprocessore Intel 4004|La microelettronica apre nuove prospettive per l'informatica.
+1972|4|Conferenza di Stoccolma sull'ambiente umano|L'ambiente diventa un tema centrale della cooperazione internazionale.
+1975|4|Riforma del diritto di famiglia in Italia|Si rafforza l'uguaglianza giuridica tra i coniugi.
+1978|3|Legge italiana sull'interruzione volontaria di gravidanza|La legge 194 disciplina l'accesso all'interruzione di gravidanza.
+1989|3|Proposta del World Wide Web|Tim Berners-Lee propone un sistema di condivisione ipertestuale delle informazioni.
+1997|4|Adozione del Protocollo di Kyoto|Vengono definiti impegni internazionali per limitare le emissioni di gas serra.`,
+
+// MODULO 6 - 25 AVVENIMENTI
+
+`1978|4|Avvio delle riforme economiche di Deng Xiaoping|La Cina introduce progressivamente meccanismi di mercato.
+1979|3|Rivoluzione islamica in Iran|Cade la monarchia dello scià e nasce la Repubblica islamica.
+1979|4|Prime elezioni dirette del Parlamento europeo|I cittadini eleggono direttamente i rappresentanti europei.
+1980|4|Fondazione di Solidarność in Polonia|Il sindacato indipendente sfida il sistema comunista.
+1985|3|Gorbačëv alla guida dell'Unione Sovietica|Si apre la stagione della perestrojka e della glasnost.
+1989|1|Caduta del Muro di Berlino|L'evento simboleggia la fine della divisione europea.
+1990|3|Riunificazione della Germania|Le due Germanie tornano a formare un unico Stato.
+1991|3|Prima guerra del Golfo|Una coalizione internazionale libera il Kuwait dall'occupazione irachena.
+1991|1|Dissoluzione dell'Unione Sovietica|Termina l'esistenza dell'URSS.
+1992|1|Firma del Trattato di Maastricht|Si pongono le basi dell'Unione europea e della moneta unica.
+1992|3|Inizio dell'inchiesta Mani Pulite|Le indagini accelerano la crisi del sistema politico italiano.
+1993|3|Accordi di Oslo|Israeliani e palestinesi avviano un processo negoziale.
+1994|3|Prime elezioni sudafricane a suffragio universale non razziale|Nelson Mandela diventa presidente del Sudafrica.
+1994|4|Genocidio in Ruanda|La violenza di massa provoca una grave catastrofe umanitaria.
+1994|4|Primo governo Berlusconi|Si afferma un nuovo assetto della competizione politica italiana.
+1995|4|Accordi di Dayton|Gli accordi pongono fine alla guerra in Bosnia.
+1995|4|Fondazione dell'Organizzazione mondiale del commercio|Si istituzionalizzano nuove regole del commercio internazionale.
+1999|4|Introduzione dell'euro come moneta scritturale|Inizia l'unione monetaria per i primi paesi aderenti.
+2001|1|Attentati dell'11 settembre|Gli attentati modificano profondamente la politica internazionale.
+2001|4|Ingresso della Cina nell'Organizzazione mondiale del commercio|Si rafforza l'integrazione cinese nell'economia mondiale.
+2002|3|Introduzione delle banconote e monete in euro|La moneta unica entra nella vita quotidiana dei cittadini.
+2003|3|Invasione dell'Iraq|Una coalizione guidata dagli Stati Uniti rovescia il regime di Saddam Hussein.
+2004|4|Grande allargamento dell'Unione europea|Dieci nuovi Stati entrano nell'Unione.
+2008|3|Crisi finanziaria internazionale|La crisi bancaria e finanziaria provoca una recessione globale.
+2011|4|Inizio delle grandi rivolte della Primavera araba|Le proteste investono numerosi paesi del Nord Africa e del Medio Oriente.`
+
+];
+
+// =============================================
+// COSTRUZIONE E CONTROLLO DELL'ARCHIVIO
+// =============================================
+
+const dates = raw.flatMap((block, m) =>
+  block.trim().split("\n").map((line, i) => {
+    const [year, priority, event, explanation] = line.split("|");
+    return {
+      id: `${m+1}-${i+1}`,
+      year: Number(year),
+      priority: Number(priority),
+      event,
+      explanation,
+      module: m
+    };
+  })
+);
+
+const byId = Object.fromEntries(dates.map(d => [d.id,d]));
+
+// Normalizzazione delle priorità.
+// Mantiene esattamente 25, 50, 100 e 150 domande.
+
+const ranked = [...dates].sort((a,b) =>
+  a.priority-b.priority || a.year-b.year
+);
+
+ranked.forEach((d,i) => {
+  d.rank = i+1;
+});
+
+const $ = id => document.getElementById(id);
+const prefix = "historyforyan-v2-";
+let state = null;
+let last = load("last", null);
+
+function load(key, fallback) {
+  try {
+    const value = localStorage.getItem(prefix+key);
+    return value ? JSON.parse(value) : fallback;
+  } catch(e) { return fallback; }
+}
+
+function save(key, value) {
+  try {
+    localStorage.setItem(prefix+key, JSON.stringify(value));
+  } catch(e) {
+    console.warn("Salvataggio locale non disponibile", e);
+  }
+}
+
+function remove(key) {
+  try { localStorage.removeItem(prefix+key); }
+  catch(e) {}
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",
+      '"':"&quot;","'":"&#39;"}[c])
+  );
+}
+
+function wiki(d) {
+  return "https://it.wikipedia.org/wiki/Speciale:Ricerca?search="
+    + encodeURIComponent(d.event);
+}
+
+function show(screen) {
+  ["home","quiz","results","history"].forEach(id =>
+    $(id).hidden = id !== screen
+  );
+  window.scrollTo(0,0);
+}
+
+function buildMenu() {
+  const options = [
+    ["25","Top 25 - Essenziale"],
+    ["50","Top 50 - Fondamentale"],
+    ["100","Top 100 - Avanzata"],
+    ["150","Top 150 - Archivio completo"]
+  ];
+
+  modules.forEach((m,i) =>
+    options.push(["m"+i,"Modulo "+(i+1)+" - "+m])
+  );
+
+  options.push(["errors","Ripasso degli errori"]);
+  options.push(["doubts","Ripasso incertezze ed errori"]);
+
+  $("mode").innerHTML = "";
+  options.forEach(([value,label]) => {
+    const opt = new Option(label,value);
+    if(value==="errors")
+      opt.disabled = !last?.answers.some(a=>a.points===0);
+    if(value==="doubts")
+      opt.disabled = !last?.answers.some(a=>a.points<5);
+    $("mode").add(opt);
+  });
+
+  $("mode").value = "25";
+  updatePreview();
+  $("resumeButton").hidden = !load("active",null);
+}
+
+function selection(mode) {
+  if(mode==="errors" || mode==="doubts") {
+    return (last?.answers || [])
+      .filter(a=>mode==="errors" ? a.points===0 : a.points<5)
+      .map(a=>byId[a.id]).filter(Boolean);
+  }
+  if(mode.startsWith("m"))
+    return dates.filter(d=>d.module===Number(mode.slice(1)));
+
+  return dates.filter(d=>d.rank<=Number(mode));
+}
+
+function updatePreview() {
+  const n = selection($("mode").value).length;
+  $("preview").textContent =
+    n+" domande · Punteggio massimo: "+n*5+" punti";
+}
+
+$("mode").addEventListener("change",updatePreview);
+
+function orderDates(items, order) {
+  const arr = [...items];
+  if(order==="chrono")
+    return arr.sort((a,b)=>a.year-b.year);
+
+  for(let i=arr.length-1;i>0;i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function startQuiz() {
+  const mode = $("mode").value;
+  const items = selection(mode);
+  if(!items.length) return;
+
+  if(load("active",null) &&
+     !confirm("Sostituire la prova interrotta?")) return;
+
+  begin(items, $("mode").selectedOptions[0].text,
+    $("order").value);
+}
+
+function begin(items,label,order) {
+  if(!items.length) return;
+
+  state = {
+    ids: orderDates(items,order).map(d=>d.id),
+    label,
+    order,
+    index:0,
+    attempt:1,
+    score:0,
+    answers:[],
+    pending:false,
+    feedback:null,
+    started:Date.now()
+  };
+
+  persist();
+  renderQuestion();
+}
+
+function persist() {
+  save("active",state);
+}
+
+function resumeQuiz() {
+  state = load("active",null);
+  if(!state) return;
+  if(state.ids.some(id=>!byId[id])) {
+    remove("active");
+    goHome();
+    return;
+  }
+  renderQuestion();
+}
+
+function renderQuestion() {
+  if(state.index>=state.ids.length) {
+    finish();
+    return;
+  }
+
+  show("quiz");
+  const d = byId[state.ids[state.index]];
+
+  $("counter").textContent =
+    "Domanda "+(state.index+1)+" di "+state.ids.length;
+
+  $("bar").style.width =
+    (state.answers.length/state.ids.length*100)+"%";
+
+  $("currentScore").textContent =
+    "Punteggio: "+state.score+" / "+state.ids.length*5;
+
+  $("moduleName").textContent =
+    "Modulo "+(d.module+1)+" – "+modules[d.module];
+
+  $("question").textContent =
+    "In quale anno: "+d.event+"?";
+
+  $("attempt").textContent =
+    "Tentativo "+state.attempt+" di 2";
+
+  $("answer").value="";
+  $("answerForm").hidden=state.pending;
+  $("nextButton").hidden=!state.pending;
+
+  $("nextButton").textContent =
+    state.index===state.ids.length-1
+      ? "Visualizza risultati"
+      : "Prossima domanda";
+
+  const f=$("feedback");
+  f.hidden=!state.feedback;
+
+  if(state.feedback) {
+    f.className="feedback "+state.feedback.type;
+    f.innerHTML=state.feedback.html;
+  }
+
+  if(!state.pending) $("answer").focus();
+}
+
+$("answerForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  checkAnswer();
+});
+
+function checkAnswer() {
+  if(!state || state.pending) return;
+
+  const input=$("answer").value.trim();
+  if(!input) return;
+
+  const answer=Number(input);
+  const d=byId[state.ids[state.index]];
+
+  if(!Number.isInteger(answer)) return;
+
+  if(answer!==d.year && state.attempt===1) {
+    state.attempt=2;
+    state.feedback={
+      type:"warn",
+      html:"Non è corretto. Hai ancora un tentativo!"
+    };
+    persist();
+    renderQuestion();
+    return;
+  }
+
+  const correct=answer===d.year;
+  const points=correct ? (state.attempt===1?5:3) : 0;
+
+  state.score+=points;
+  state.answers.push({id:d.id,points});
+  state.pending=true;
+
+  state.feedback={
+    type:points===5?"good":points===3?"warn":"bad",
+    html:
+      "<strong>"+
+      (correct?"Risposta corretta!":"Risposta errata.")+
+      " "+points+" punti</strong><br>"+
+      "Anno corretto: <strong>"+d.year+"</strong><br><br>"+
+      escapeHTML(d.explanation)+
+      '<br><br><a target="_blank" rel="noopener" href="'+
+      wiki(d)+'">Approfondisci su Wikipedia ↗</a>'
+  };
+
+  persist();
+  renderQuestion();
+}
+
+function nextQuestion() {
+  if(!state?.pending) return;
+  state.index++;
+  state.attempt=1;
+  state.pending=false;
+  state.feedback=null;
+
+  if(state.index>=state.ids.length) finish();
+  else {
+    persist();
+    renderQuestion();
+  }
+}
+
+function finish() {
+  const result={
+    ...state,
+    finished:Date.now(),
+    percent:state.score/(state.ids.length*5)*100
+  };
+
+  last=result;
+  save("last",result);
+
+  const history=load("history",[]);
+  history.unshift(result);
+  save("history",history.slice(0,200));
+  remove("active");
+  renderResults(result);
+}
+
+function renderResults(r) {
+  show("results");
+
+  $("finalScore").textContent =
+    r.score+" / "+r.ids.length*5;
+
+  $("percentage").textContent =
+    r.percent.toFixed(1).replace(".",",")+"%";
+
+  const count=p=>r.answers.filter(a=>a.points===p).length;
+
+  $("resultStats").innerHTML=
+    `<div class="tile"><strong>${count(5)}</strong>Primo tentativo</div>
+     <div class="tile"><strong>${count(3)}</strong>Secondo tentativo</div>
+     <div class="tile"><strong>${count(0)}</strong>Errori</div>`;
+
+  $("errorsButton").disabled=count(0)===0;
+  $("doubtsButton").disabled=count(0)+count(3)===0;
+
+  $("errorsButton").textContent =
+    "Ripassa gli errori ("+count(0)+")";
+
+  $("doubtsButton").textContent =
+    "Ripassa incertezze ed errori ("+(count(0)+count(3))+")";
+
+  $("moduleStats").innerHTML=modules.map((m,i)=>{
+    const a=r.answers.filter(x=>byId[x.id]?.module===i);
+    if(!a.length) return "";
+    const points=a.reduce((s,x)=>s+x.points,0);
+    return `<div class="result-row">
+      <strong>${escapeHTML(m)}</strong><br>
+      ${points} / ${a.length*5} punti
+      (${(points/(a.length*5)*100).toFixed(0)}%)
+      </div>`;
+  }).join("");
+
+  $("details").innerHTML=r.answers.map(a=>{
+    const d=byId[a.id];
+    const color=a.points===5?"#21623a":
+      a.points===3?"#795300":"#923333";
+
+    return `<div class="result-row">
+      <strong>${d.year} – ${escapeHTML(d.event)}</strong>
+      <span style="color:${color}"> · ${a.points} punti</span>
+      <br>${escapeHTML(d.explanation)}<br>
+      <a href="${wiki(d)}" target="_blank" rel="noopener">
+      Approfondisci su Wikipedia ↗</a></div>`;
+  }).join("");
+}
+
+function repeatQuiz() {
+  if(!last) return;
+  begin(last.ids.map(id=>byId[id]).filter(Boolean),
+    last.label,last.order);
+}
+
+function review(includeDoubts) {
+  const items=selection(includeDoubts?"doubts":"errors");
+  begin(items,
+    includeDoubts?"Ripasso incertezze ed errori":"Ripasso errori",
+    last.order);
+}
+
+function goHome() {
+  buildMenu();
+  show("home");
+}
+
+function showHistory() {
+  show("history");
+  const history=load("history",[]);
+
+  $("historyList").innerHTML=history.length
+    ? history.map(r=>`
+      <div class="result-row">
+      <strong>${escapeHTML(r.label)}</strong><br>
+      ${new Date(r.finished).toLocaleString("it-IT")}<br>
+      ${r.score} / ${r.ids.length*5} punti
+      · ${r.percent.toFixed(1)}%
+      </div>`).join("")
+    : "<p>Non hai ancora completato nessuna prova.</p>";
+}
+
+function clearHistory() {
+  if(confirm("Vuoi cancellare lo storico dei risultati?")) {
+    remove("history");
+    showHistory();
+  }
+}
+
+// Controlli iniziali dell'archivio.
+
+console.assert(dates.length===150,
+  "L'archivio deve contenere 150 avvenimenti");
+
+[18,25,32,35,15,25].forEach((n,i)=>
+  console.assert(dates.filter(d=>d.module===i).length===n,
+    "Conteggio errato nel modulo "+(i+1))
+);
+
+[25,50,100,150].forEach(n=>
+  console.assert(selection(String(n)).length===n,
+    "Conteggio errato Top "+n)
+);
+
+goHome();
+</script>
+</body>
+</html>
